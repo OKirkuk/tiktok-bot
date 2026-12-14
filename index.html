@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TikTok Bot - محسن الفيديو</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0B0B14;color:#fff;font-family:Arial;text-align:center}
+header{padding:30px 15px}
+header h1{font-size:32px;margin:0}
+header h1 span{color:#A855F7}
+header p{color:#aaa}
+.card{background:#151526;border:1px solid #2a2a45;border-radius:20px;max-width:520px;margin:10px auto;padding:20px}
+button{background:#7C3AED;color:#fff;border:none;padding:15px;border-radius:12px;font-size:18px;width:100%;margin:10px 0;cursor:pointer;font-weight:bold}
+button.green{background:#16a34a}
+input,select{width:100%;padding:13px;margin:8px 0;border-radius:10px;border:none;background:#0B0B14;color:#fff}
+video{width:100%;border-radius:15px;margin-top:10px;background:#000}
+.badge{background:#1e1e35;padding:8px 12px;border-radius:20px;font-size:13px;display:inline-block;margin:3px}
+</style>
+</head>
+<body>
+<header>
+<h1>TikTok <span>Bot</span> ✨</h1>
+<p>محسن الفيديو - وضوح + نعومة + جودة عالية</p>
+<div><span class="badge">🎬 وضوح 1080p</span><span class="badge">⚡ نعومة 60 فريم</span><span class="badge">📱 قياس تيك توك</span></div>
+</header>
+
+<div class="card">
+<h3>ارفع فيديوك هنا</h3>
+<input type="file" id="input" accept="video/*">
+<video id="preview" controls></video>
+
+<label>قوة الوضوح</label>
+<select id="sharp">
+<option value="0">عادي</option>
+<option value="1" selected>واضح - للاغلب</option>
+<option value="2">واضح جدا</option>
+</select>
+
+<label>النعومة</label>
+<select id="smooth">
+<option value="30">30 فريم</option>
+<option value="60" selected>60 فريم - ناعم مثل المشاهير</option>
+</select>
+
+<button onclick="process()">🔥 حسّن الفيديو الان</button>
+<p id="status" style="color:#A5B4FC"></p>
+<a id="download" style="display:none"><button class="green">⬇ تحميل الفيديو المحسن</button></a>
+<p style="font-size:12px;color:#888">المعالجة تصير بجهازك، فيديوك ما ينرفع لاي سيرفر - خصوصية 100%</p>
+</div>
+
+<script src="https://unpkg.com/@ffmpeg/ffmpeg@0.11.0/dist/ffmpeg.min.js"></script>
+<script>
+let file;
+document.getElementById('input').onchange = e => {
+  file = e.target.files[0];
+  document.getElementById('preview').src = URL.createObjectURL(file);
+}
+async function process(){
+  if(!file) return alert('اختار فيديو اولاً');
+  document.getElementById('status').innerText = 'جاري المعالجة... لا تسكر الصفحة ⏳';
+  const { createFFmpeg, fetchFile } = FFmpeg;
+  const ffmpeg = createFFmpeg({ log:false });
+  await ffmpeg.load();
+  ffmpeg.FS('writeFile', 'in.mp4', await fetchFile(file));
+  const sharp = document.getElementById('sharp').value;
+  const fps = document.getElementById('smooth').value;
+  let filter = `scale=1080:1920:force_original_aspect_ratio=decrease,pad=1080:1920:(ow-iw)/2:(oh-ih)/2,eq=contrast=1.08:brightness=0.02:saturation=1.15,hqdn3d=1.5:1.5:3:3`;
+  if(sharp==1) filter += `,unsharp=5:5:0.8:5:5:0.4`;
+  if(sharp==2) filter += `,unsharp=5:5:1.5:5:5:0.8`;
+  filter += `,minterpolate=fps=${fps}:mi_mode=mci:mc_mode=aobmc:vsbmc=1`;
+  await ffmpeg.run('-i','in.mp4','-vf',filter,'-c:v','libx264','-crf','18','-preset','veryfast','-c:a','copy','out.mp4');
+  const data = ffmpeg.FS('readFile','out.mp4');
+  const url = URL.createObjectURL(new Blob([data.buffer],{type:'video/mp4'}));
+  document.getElementById('preview').src = url;
+  let dl = document.getElementById('download');
+  dl.href = url; dl.download = 'tiktok-enhanced.mp4'; dl.style.display='block';
+  document.getElementById('status').innerText = 'تم ✅ الفيديو صار واضح وناعم';
+}
+</script>
+</body>
+</html>
